@@ -8,6 +8,20 @@ The core task is **sentiment analysis on the IMDb movie reviews dataset**, exten
 
 ---
 
+## Results
+
+| Approach | Test accuracy | Latency per review |
+|---|---|---|
+| TF-IDF + Logistic Regression (baseline) | 88.12% | ~1 ms (CPU) |
+| FLAN-T5 one-shot prompting | 90.00% | ~284 ms |
+| **DistilBERT + LoRA fine-tuning** | **91.34%** | ~50 ms (GPU) |
+
+- **Robustness:** a hand-built set of 63 adversarial reviews (negation, double negatives, sarcasm, out-of-domain) shows where models break; the baseline gets 69.8% on it, with sarcasm and simple negation the weakest. Details in `docs/MODEL_CARD.md`.
+- **Search:** a BM25 index over the reviews is scored with MRR@5 and nDCG@5 against hand-labelled relevance judgments (`search_engine/eval.py`, `search_engine/qrels.json`).
+- Experiments are tracked in Weights & Biases. More detail: `docs/MODEL_CARD.md`, `docs/PROMPT_PLAYBOOK.md`, `docs/DATASET_CARD.md`.
+
+---
+
 ## Key Objectives
 - Build **strong NLP baselines** (Logistic Regression, SVM)
 - Design and evaluate **prompt-engineering strategies** (0-shot, 1-shot, multi-shot)
@@ -22,7 +36,7 @@ The core task is **sentiment analysis on the IMDb movie reviews dataset**, exten
 
 ```
 
-week4-nlp-llms/
+nlp-llm-evaluation/
 │
 ├── api/                    # FastAPI routes for inference
 ├── data/
