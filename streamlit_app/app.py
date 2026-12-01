@@ -28,7 +28,7 @@ def load_baseline():
     """Load baseline model"""
     try:
         from src.models.baseline import BaselineClassifier
-        model = BaselineClassifier.load(Path("C:/week4-nlp-llms/outputs/models/baseline_logistic"))
+        model = BaselineClassifier.load(Path("outputs/models/baseline_logistic"))
         return model
     except Exception as e:
         st.error(f"Error loading baseline: {e}")
