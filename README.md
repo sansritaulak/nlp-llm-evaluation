@@ -35,37 +35,24 @@ The core task is **sentiment analysis on the IMDb movie reviews dataset**, exten
 ## Project Structure
 
 ```
-
 nlp-llm-evaluation/
-│
-├── api/                    # FastAPI routes for inference
+├── api/                 # FastAPI inference service
 ├── data/
-│   ├── raw/                # (ignored) original datasets
-│   ├── processed/          # (ignored) cleaned data
-│   ├── splits/             # train/val/test splits
-│   └── stress_tests/       # adversarial / robustness tests
-│
-├── docs/                   # Reports and notes
-├── experiments/
-│   └── configs/            # Experiment configurations
-│
-├── notebooks/              # EDA, prompting, evaluation notebooks
-├── outputs/                # (ignored) models, logs, figures
-├── prompts/                # Prompt templates & variants
-├── scripts/                # Training and evaluation scripts
-├── search_engine/          # Lightweight semantic search pipeline
+│   ├── splits/          # train/val/test splits (parquet, included)
+│   └── stress_tests/    # 63 adversarial reviews: negation, sarcasm, out-of-domain
+├── docs/                # model card, dataset card, prompt playbook, mitigation notes
+├── notebooks/           # prompt analysis and final comparison
+├── scripts/             # data download, stress-test creation, method comparison, compute budget
+├── search_engine/       # BM25 index, search CLI and MRR/nDCG evaluation
 ├── src/
-│   ├── data/               # Data loading & validation
-│   ├── models/             # Classical & LLM-based models
-│   ├── evaluation/         # Metrics and benchmarks
-│   └── search/             # Indexing & retrieval logic
-│
-├── streamlit_app/          # Interactive demo UI
-├── tests/                  # Unit tests (data, metrics, pipelines)
-├── wandb/                  # (ignored) experiment tracking
-└── README.md
+│   ├── data/            # data loading and splitting
+│   ├── models/          # baseline, FLAN-T5 prompting, LoRA fine-tuning
+│   └── evaluation/      # robustness and safety evaluation
+├── streamlit_app/       # interactive demo
+└── requirements.txt
+```
 
-````
+Trained models, results and figures are written to `outputs/` when you run the steps below (not committed).
 
 ---
 
@@ -77,7 +64,7 @@ nlp-llm-evaluation/
 - Strong baselines used for comparison and sanity checks
 
 ### Prompt Engineering
-- ≥ 5 prompt templates (0-shot / 1-shot / 3-shot)
+- 5+ prompt templates (zero-, one- and few-shot)
 - Logged:
   - Prompt text
   - Model response
@@ -103,7 +90,6 @@ nlp-llm-evaluation/
 ## Experiment Tracking & Reproducibility
 - **Weights & Biases** for experiment logging
 - Fixed random seeds
-- Structured configs
 - Clear separation of code, data, and artifacts
 
 ---
@@ -117,42 +103,46 @@ nlp-llm-evaluation/
 
 ## How to Run
 
-### 1. Environment Setup
+Run every command from the repository root unless noted.
+
+### 1. Set up
 ```bash
+git clone https://github.com/sansritaulak/nlp-llm-evaluation.git
+cd nlp-llm-evaluation
 python -m venv venv
 source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-````
-
-### 2. Data
-
-Download the IMDb dataset and place it under:
-
-```
-data/raw/aclImdb/
 ```
 
-### 3. Train Baselines
+The train/validation/test splits are already in `data/splits/`. To rebuild them from the original IMDb data, run `python scripts/download_data.py` first.
 
+### 2. Train and evaluate the three approaches
 ```bash
-python scripts/train_baseline.py
+python -m src.models.baseline      # TF-IDF + Logistic Regression / Linear SVM
+python -m src.models.prompter      # FLAN-T5 zero-, one- and few-shot prompting
+python -m src.models.finetuner     # DistilBERT + LoRA (GPU recommended)
+python scripts/compare_all_methods.py
 ```
 
-### 4. Run Evaluation
-
+### 3. Robustness and safety
 ```bash
-python scripts/evaluate.py
+python scripts/create_stress_tests.py
+python -m src.evaluation.robustness
+python -m src.evaluation.safety
 ```
 
-### 5. Launch API
+### 4. Search
+```bash
+python search_engine/build_index.py
+python search_engine/search.py "great acting but a weak plot" --k 5
+python search_engine/eval.py       # prints MRR@5 and nDCG@5
+```
 
+A prebuilt index is included in `search_engine/index/`, so you can skip `build_index.py`.
+
+### 5. Demo (needs the trained models from step 2)
 ```bash
 uvicorn api.main:app --reload
-```
-
-### 6. Streamlit App
-
-```bash
 streamlit run streamlit_app/app.py
 ```
 
